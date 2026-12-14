@@ -91,7 +91,7 @@ fun HomeScreen(vm: AppViewModel, onMenu: () -> Unit, onOpenSites: () -> Unit) {
                 )
             }
 
-            if (vm.sites.isEmpty()) {
+            if (vm.visibleSites.isEmpty()) {
                 EmptyState(
                     title = "No sites yet",
                     body = "Add the anime sites you want to search, just by their domain.",
@@ -100,7 +100,7 @@ fun HomeScreen(vm: AppViewModel, onMenu: () -> Unit, onOpenSites: () -> Unit) {
                 )
             } else if (!vm.hasSearched) {
                 EmptyState(
-                    title = "Search ${vm.sites.count { it.enabled }} site${if (vm.sites.count { it.enabled } == 1) "" else "s"} at once",
+                    title = "Search ${vm.activeSites.size} site${if (vm.activeSites.size == 1) "" else "s"} at once",
                     body = "Name only finds every season and episode. Add a season, or season and episode, to narrow it down.",
                 )
             } else {
@@ -175,7 +175,7 @@ private fun ResultsArea(vm: AppViewModel) {
     val ctx = LocalContext.current
     val clipboard = LocalClipboardManager.current
     val shown = vm.results.filter { vm.filterSite == null || it.siteId == vm.filterSite }
-    val active = vm.sites.filter { vm.statuses.containsKey(it.id) }
+    val active = vm.visibleSites.filter { vm.statuses.containsKey(it.id) }
 
     if (vm.searching) {
         val done = vm.statuses.values.count { !it.loading }

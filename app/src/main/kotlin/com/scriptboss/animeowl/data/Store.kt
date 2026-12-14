@@ -23,20 +23,53 @@ class Store(context: Context) {
         get() = sp.getInt("accent", 0)
         set(v) = sp.edit().putInt("accent", v).apply()
 
-    fun loadSites(): List<Site> = readArray("sites") { o ->
-        Site(
-            id = o.getString("id"),
-            name = o.getString("name"),
-            baseUrl = o.getString("baseUrl"),
-            searchUrl = o.getString("searchUrl"),
-            enabled = o.optBoolean("enabled", true),
-        )
+    /** "light", "dark" or "system". */
+    var theme: String
+        get() = sp.getString("theme", "dark") ?: "dark"
+        set(v) = sp.edit().putString("theme", v).apply()
+
+    var show18: Boolean
+        get() = sp.getBoolean("show18", false)
+        set(v) = sp.edit().putBoolean("show18", v).apply()
+
+    /** "best" or "az". */
+    var sort: String
+        get() = sp.getString("sort", "best") ?: "best"
+        set(v) = sp.edit().putString("sort", v).apply()
+
+    var timeLimit: Int
+        get() = sp.getInt("timeLimit", 30)
+        set(v) = sp.edit().putInt("timeLimit", v).apply()
+
+    var useBrowser: Boolean
+        get() = sp.getBoolean("useBrowser", true)
+        set(v) = sp.edit().putBoolean("useBrowser", v).apply()
+
+    fun loadSites(): List<Site> {
+        if (!sp.contains("sites")) return Defaults.sites
+        return readArray("sites") { o ->
+            Site(
+                id = o.getString("id"),
+                name = o.getString("name"),
+                baseUrl = o.getString("baseUrl"),
+                searchUrl = o.getString("searchUrl"),
+                enabled = o.optBoolean("enabled", true),
+                adult = o.optBoolean("adult", false),
+                load = o.optString("load", "auto").ifBlank { "auto" },
+                rowSel = o.optString("rowSel"),
+                titleSel = o.optString("titleSel"),
+                linkSel = o.optString("linkSel"),
+                imgSel = o.optString("imgSel"),
+            )
+        }
     }
 
     fun saveSites(list: List<Site>) = writeArray("sites", list) { s ->
         JSONObject()
             .put("id", s.id).put("name", s.name).put("baseUrl", s.baseUrl)
-            .put("searchUrl", s.searchUrl).put("enabled", s.enabled)
+            .put("searchUrl", s.searchUrl).put("enabled", s.enabled).put("adult", s.adult)
+            .put("load", s.load).put("rowSel", s.rowSel).put("titleSel", s.titleSel)
+            .put("linkSel", s.linkSel).put("imgSel", s.imgSel)
     }
 
     fun loadBookmarks(): List<Bookmark> = readArray("bookmarks") { o ->

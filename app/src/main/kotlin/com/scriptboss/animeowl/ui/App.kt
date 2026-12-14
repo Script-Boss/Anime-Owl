@@ -64,12 +64,15 @@ import kotlinx.coroutines.launch
 @Composable
 fun AppRoot(vm: AppViewModel) {
     var screen by rememberSaveable { mutableStateOf("home") }
+    var editId by rememberSaveable { mutableStateOf("") }
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     val ctx = LocalContext.current
 
     BackHandler(enabled = drawerState.isOpen) { scope.launch { drawerState.close() } }
-    BackHandler(enabled = screen != "home" && drawerState.isClosed) { screen = "home" }
+    BackHandler(enabled = screen != "home" && drawerState.isClosed) {
+        screen = if (screen == "edit") "sites" else "home"
+    }
 
     val openMenu: () -> Unit = { scope.launch { drawerState.open() } }
     val goHome: () -> Unit = { screen = "home" }
@@ -92,8 +95,9 @@ fun AppRoot(vm: AppViewModel) {
         },
     ) {
         when (screen) {
-            "sites" -> SitesScreen(vm, onBack = goHome, onMenu = openMenu)
-            "settings" -> SettingsScreen(vm, onBack = goHome, onMenu = openMenu)
+            "sites" -> SitesScreen(vm, onMenu = openMenu, onEdit = { id -> editId = id; screen = "edit" })
+            "edit" -> EditSiteScreen(vm, editId, onClose = { screen = "sites" })
+            "settings" -> SettingsScreen(vm, onMenu = openMenu)
             "about" -> AboutScreen(vm, onBack = goHome)
             else -> HomeScreen(vm, onMenu = openMenu, onOpenSites = { screen = "sites" })
         }
@@ -141,7 +145,7 @@ private fun AppDrawer(
             NavigationDrawerItem(
                 label = { Text("Sites") }, selected = current == "sites", colors = itemColors,
                 icon = { Icon(Icons.Rounded.Language, null) },
-                badge = { if (vm.sites.isNotEmpty()) Text("${vm.sites.size}", color = MaterialTheme.colorScheme.onSurfaceVariant) },
+                badge = { if (vm.visibleSites.isNotEmpty()) Text("${vm.visibleSites.size}", color = MaterialTheme.colorScheme.onSurfaceVariant) },
                 onClick = { onNavigate("sites") },
                 modifier = Modifier.padding(horizontal = 12.dp),
             )

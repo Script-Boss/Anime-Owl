@@ -14,11 +14,14 @@ import com.scriptboss.animeowl.core.Fetcher
 import com.scriptboss.animeowl.core.Hit
 import com.scriptboss.animeowl.core.Matcher
 import com.scriptboss.animeowl.core.Query
+import com.scriptboss.animeowl.core.Router
 import com.scriptboss.animeowl.core.Scanner
 import com.scriptboss.animeowl.core.SearchEngine
 import com.scriptboss.animeowl.core.Site
 import com.scriptboss.animeowl.data.Bookmark
+import com.scriptboss.animeowl.data.Defaults
 import com.scriptboss.animeowl.data.Store
+import com.scriptboss.animeowl.net.BrowserFetcher
 import com.scriptboss.animeowl.net.WebChallengeSolver
 import com.scriptboss.animeowl.net.WebCookieJar
 import kotlinx.coroutines.CancellationException
@@ -51,62 +54,112 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             )
         }
         .build()
-    private val fetcher = Fetcher(client, solver)
-    private val engine = SearchEngine(fetcher)
-    private val scanner = Scanner(fetcher)
-    val imageLoader: ImageLoader = ImageLoader.Builder(app).okHttpClient(client).crossfade(true).build()
 
-    // ---- appearance ----
+    // ---- settings (declared before the engine, which reads them) ----
     var amoled by mutableStateOf(store.amoled)
         private set
     var accent by mutableIntStateOf(store.accent)
         private set
+    var theme by mutableStateOf(store.theme)
+        private set
+    var show18 by mutableStateOf(store.show18)
+        private set
+    var sort by mutableStateOf(store.sort)
+        private set
+    var timeLimit by mutableIntStateOf(store.timeLimit)
+        private set
+    var useBrowser by mutableStateOf(store.useBrowser)
+        private set
 
     fun updateAmoled(v: Boolean) { amoled = v; store.amoled = v }
     fun updateAccent(i: Int) { accent = i; store.accent = i }
+    fun updateTheme(v: String) { theme = v; store.theme = v }
+    fun updateShow18(v: Boolean) { show18 = v; store.show18 = v; filterSite = null }
+    fun updateSort(v: String) { sort = v; store.sort = v }
+    fun updateTimeLimit(v: Int) { timeLimit = v; store.timeLimit = v }
+    fun updateUseBrowser(v: Boolean) { useBrowser = v; store.useBrowser = v }
+
+    private val direct = Fetcher(client, null)
+    private val browser = BrowserFetcher(app, userAgent, solver) { timeLimit * 1000L }
+    private val router = Router(direct, browser)
+    private val engine = SearchEngine(router, { useBrowser }, { timeLimit * 1000L })
+    private val scanner = Scanner(router) { useBrowser }
+    val imageLoader: ImageLoader = ImageLoader.Builder(app).okHttpClient(client).crossfade(true).build()
+
+    fun clearBrowserData() {
+        viewModelScope.launch { browser.clearData() }
+    }
 
     // ---- sites ----
     var sites by mutableStateOf(store.loadSites())
         private set
+
+    /** Sites that are switched on and allowed by the 18+ setting. */
+    val activeSites: List<Site> get() = sites.filter { it.enabled && (!it.adult || show18) }
+    val visibleSites: List<Site> get() = sites.filter { !it.adult || show18 }
+
+    private fun persistSites(list: List<Site>) {
+        sites = list
+        store.saveSites(list)
+    }
+
+    fun saveSite(site: Site, replaceId: String?) {
+        val old = replaceId ?: site.id
+        val idx = sites.indexOfFirst { it.id == old }
+        persistSites(
+            if (idx >= 0) sites.toMutableList().also { it[idx] = site }
+            else sites.filter { it.id != site.id } + site
+        )
+    }
+
+    fun removeSite(id: String) = persistSites(sites.filter { it.id != id })
+
+    fun toggleSite(id: String) = persistSites(sites.map { if (it.id == id) it.copy(enabled = !it.enabled) else it })
+
+    fun addMissingDefaults(): Int {
+        val missing = Defaults.sites.filter { d -> sites.none { it.id == d.id } }
+        if (missing.isNotEmpty()) persistSites(sites + missing)
+        return missing.size
+    }
+
+    fun resetSites() = persistSites(Defaults.sites)
+
+    // ---- scanning (Quick setup) ----
     var scanning by mutableStateOf(false)
         private set
-    var scanMessage by mutableStateOf<String?>(null)
+    var scanStatus by mutableStateOf<String?>(null)
+        private set
+    var scanError by mutableStateOf<String?>(null)
         private set
     private var scanJob: Job? = null
 
-    fun addSite(domain: String, customSearch: String) {
+    fun scan(domain: String, word: String, onDone: (Site) -> Unit) {
         if (scanning) return
         scanning = true
-        scanMessage = null
+        scanError = null
+        scanStatus = "Starting…"
         scanJob = viewModelScope.launch {
             try {
-                val site = scanner.scan(domain, customSearch)
-                sites = sites.filter { it.id != site.id } + site
-                store.saveSites(sites)
-                scanMessage = "Added ${site.name}"
+                val site = scanner.scan(domain, word) { scanStatus = it }
+                onDone(site)
+                scanStatus = "Found it. Check the fields below, then tap the tick."
             } catch (e: CancellationException) {
                 throw e
             } catch (e: FetchException) {
-                scanMessage = e.message ?: "Failed"
+                scanError = e.message ?: "Failed"
+                scanStatus = null
             } catch (e: Exception) {
-                scanMessage = "Failed: ${e.message}"
+                scanError = "Failed: ${e.message}"
+                scanStatus = null
             } finally {
                 scanning = false
             }
         }
     }
 
-    fun clearScanMessage() { scanMessage = null }
+    fun cancelScan() { scanJob?.cancel() }
 
-    fun removeSite(id: String) {
-        sites = sites.filter { it.id != id }
-        store.saveSites(sites)
-    }
-
-    fun toggleSite(id: String) {
-        sites = sites.map { if (it.id == id) it.copy(enabled = !it.enabled) else it }
-        store.saveSites(sites)
-    }
+    fun resetScanMessages() { scanError = null; scanStatus = null }
 
     // ---- bookmarks ----
     var bookmarks by mutableStateOf(store.loadBookmarks())
@@ -142,10 +195,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         private set
     private var searchJob: Job? = null
 
+    private fun sorted(list: List<Hit>, n: String): List<Hit> =
+        if (sort == "az") list.sortedBy { it.title.lowercase() }
+        else list.sortedByDescending { Matcher.rank(it, n) }
+
     fun search() {
         val n = name.trim()
         if (n.isEmpty()) { message = "Enter an anime name"; return }
-        val active = sites.filter { it.enabled }
+        val active = activeSites
         if (active.isEmpty()) { message = "Add or enable a site first"; return }
         searchJob?.cancel()
         message = null
@@ -158,7 +215,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         searchJob = viewModelScope.launch {
             engine.search(active, q).collect { r ->
                 statuses = statuses + (r.site.id to SiteStatus(false, r.hits.size, r.error))
-                results = (results + r.hits).sortedByDescending { Matcher.rank(it, n) }
+                results = sorted(results + r.hits, n)
             }
             searching = false
         }

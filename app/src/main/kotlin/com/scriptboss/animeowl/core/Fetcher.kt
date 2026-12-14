@@ -24,10 +24,10 @@ class Fetcher(
 
     private class Raw(val code: Int, val body: String, val finalUrl: String, val challenge: Boolean)
 
-    override suspend fun get(url: String): Page {
+    override suspend fun get(url: String, load: Load, expect: String): Page {
         val first = request(url)
         if (first.challenge) {
-            val solved = solver?.solve(url) ?: throw FetchException("Blocked by bot protection")
+            val solved = solver?.solve(url) ?: throw BlockedException()
             // Cookies are now stored; try a plain request again, else use what the browser view saw.
             val again = runCatching { request(url) }.getOrNull()
             if (again != null && !again.challenge && again.code < 400) return Page(again.body, again.finalUrl)

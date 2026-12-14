@@ -100,8 +100,43 @@ object Extractor {
         return titles.map { (u, t) -> Link(t, u, thumbs[u]) }
     }
 
+    /** Uses the site's own CSS selectors instead of automatic detection. */
+    fun hitsBySelectors(html: String, pageUrl: String, site: Site, name: String): List<Hit> {
+        val doc = Jsoup.parse(html, pageUrl)
+        val out = LinkedHashMap<String, Hit>()
+        val rows = try { doc.select(site.rowSel) } catch (e: Exception) { return emptyList() }
+        for (row in rows) {
+            val a = try {
+                if (site.linkSel.isBlank()) (if (row.`is`("a[href]")) row else row.selectFirst("a[href]"))
+                else row.selectFirst(site.linkSel)
+            } catch (e: Exception) { null } ?: continue
+            val url = (abs(pageUrl, a.attr("href")) ?: continue).substringBefore('#')
+            val titleEl = try {
+                if (site.titleSel.isBlank()) null else row.selectFirst(site.titleSel)
+            } catch (e: Exception) { null }
+            val title = clean(titleEl?.text().orEmpty()).ifEmpty { titleOf(a) }.ifEmpty { clean(row.text()) }
+            if (title.length < 2 || !Matcher.nameMatches(title, url, name)) continue
+            val imgEl = try {
+                if (site.imgSel.isBlank()) row.selectFirst("img") else row.selectFirst(site.imgSel)
+            } catch (e: Exception) { null }
+            var thumb: String? = null
+            if (imgEl != null) {
+                for (k in listOf("data-src", "data-lazy-src", "data-original", "src")) {
+                    val v = imgEl.attr(k)
+                    if (v.isNotBlank() && !v.startsWith("data:")) { thumb = abs(pageUrl, v); break }
+                }
+            }
+            out.putIfAbsent(
+                url,
+                Hit(title, url, thumb, site.id, site.name, Matcher.seasonOf(title, url), Matcher.episodeOf(title, url)),
+            )
+        }
+        return out.values.toList()
+    }
+
     fun hits(html: String, pageUrl: String, site: Site, name: String): List<Hit> =
-        links(html, pageUrl)
+        if (site.rowSel.isNotBlank()) hitsBySelectors(html, pageUrl, site, name)
+        else links(html, pageUrl)
             .filter { Matcher.nameMatches(it.title, it.url, name) }
             .map {
                 Hit(

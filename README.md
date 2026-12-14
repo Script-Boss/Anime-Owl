@@ -6,7 +6,7 @@
 
 ## What it does
 
-- **Add sites by domain.** Type a domain and the app finds the site's search on its own. If it can't, paste the site's search URL with `{q}` where the title goes.
+- **Add sites by domain.** Open Sites, tap +, enter the address and tap Scan. The app finds the site's search on its own. If it can't, enter the search URL with `{q}`, `{q+}` or `{q-}` where the title goes.
 - **Search every site at once.** Results from all sites arrive together; filter by site with the chips on top.
 - **Three search boxes.**
 
@@ -17,6 +17,7 @@
   | filled | filled | filled | that episode |
 
   Season and episode can also be used on their own with a name (e.g. name + episode).
+- **Sites that draw results with scripts.** The in-app browser loads the page like a normal browser, waits for the results and reads them. Each site can be set to Auto, Direct or In-app browser.
 - **Sites with bot checks.** When a site shows a browser check, a window opens, passes it, and the cookies are saved for later searches.
 - **Bookmarks** live in the left panel.
 - **Appearance.** AMOLED black and accent colors in Settings.
