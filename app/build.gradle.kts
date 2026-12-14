@@ -17,6 +17,10 @@ android {
         ndk { abiFilters += "arm64-v8a" }
     }
 
+    androidResources {
+        localeFilters += listOf("en")
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
@@ -33,7 +37,10 @@ android {
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true }
     packaging {
-        resources.excludes += setOf("/META-INF/{AL2.0,LGPL2.1}", "DebugProbesKt.bin", "kotlin-tooling-metadata.json")
+        resources.excludes += setOf(
+            "/META-INF/{AL2.0,LGPL2.1}", "DebugProbesKt.bin", "kotlin-tooling-metadata.json",
+            "**/*.kotlin_builtins", "**/*.kotlin_metadata", "META-INF/README.md", "META-INF/LICENSE*", "META-INF/NOTICE*",
+        )
     }
 }
 

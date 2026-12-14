@@ -46,6 +46,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -174,7 +175,7 @@ private fun SearchCard(vm: AppViewModel) {
 private fun ResultsArea(vm: AppViewModel) {
     val ctx = LocalContext.current
     val clipboard = LocalClipboardManager.current
-    val shown = vm.results.filter { vm.filterSite == null || it.siteId == vm.filterSite }
+    val shown = remember(vm.results, vm.filterSite) { vm.results.filter { vm.filterSite == null || it.siteId == vm.filterSite } }
     val active = vm.visibleSites.filter { vm.statuses.containsKey(it.id) }
 
     if (vm.searching) {
@@ -215,9 +216,12 @@ private fun ResultsArea(vm: AppViewModel) {
         }
     }
 
-    val picked = vm.filterSite?.let { vm.statuses[it] }
-    picked?.error?.let {
-        Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp))
+    active.filter { vm.statuses[it.id]?.error != null && (vm.filterSite == null || vm.filterSite == it.id) }.forEach {
+        Text(
+            "${it.name}: ${vm.statuses[it.id]?.error}",
+            color = MaterialTheme.colorScheme.error, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 1.dp),
+        )
     }
 
     if (!vm.searching && shown.isEmpty()) {
@@ -234,6 +238,7 @@ private fun ResultsArea(vm: AppViewModel) {
     ) {
         items(shown, key = { it.siteId + it.url }) { h ->
             HitCard(
+                modifier = Modifier.animateItem(),
                 vm = vm,
                 h = h,
                 onOpen = { openLink(ctx, h.url) },
@@ -247,13 +252,13 @@ private fun ResultsArea(vm: AppViewModel) {
 }
 
 @Composable
-private fun HitCard(vm: AppViewModel, h: Hit, onOpen: () -> Unit, onCopy: () -> Unit) {
+private fun HitCard(modifier: Modifier, vm: AppViewModel, h: Hit, onOpen: () -> Unit, onCopy: () -> Unit) {
     val saved = vm.isBookmarked(h.url)
     Card(
         onClick = onOpen,
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
     ) {
         Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(

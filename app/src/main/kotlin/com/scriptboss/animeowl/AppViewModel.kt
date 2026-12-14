@@ -25,8 +25,11 @@ import com.scriptboss.animeowl.net.BrowserFetcher
 import com.scriptboss.animeowl.net.WebChallengeSolver
 import com.scriptboss.animeowl.net.WebCookieJar
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
 
@@ -36,7 +39,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val store = Store(app)
 
     val userAgent: String = try {
-        WebSettings.getDefaultUserAgent(app)
+        // Present as the regular mobile browser rather than an embedded view.
+        WebSettings.getDefaultUserAgent(app).replace("; wv)", ")").replace(Regex("Version/\\d+\\.\\d+ "), "")
     } catch (e: Exception) {
         "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"
     }
@@ -45,8 +49,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val client = OkHttpClient.Builder()
         .cookieJar(WebCookieJar())
         .followRedirects(true)
-        .connectTimeout(15, TimeUnit.SECONDS)
-        .readTimeout(20, TimeUnit.SECONDS)
+        .connectTimeout(10, TimeUnit.SECONDS)
+        .readTimeout(15, TimeUnit.SECONDS)
         .addInterceptor { chain ->
             val r = chain.request()
             chain.proceed(
@@ -84,7 +88,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val router = Router(direct, browser)
     private val engine = SearchEngine(router, { useBrowser }, { timeLimit * 1000L })
     private val scanner = Scanner(router) { useBrowser }
-    val imageLoader: ImageLoader = ImageLoader.Builder(app).okHttpClient(client).crossfade(true).build()
+    val imageLoader: ImageLoader = ImageLoader.Builder(app).okHttpClient(client).crossfade(120).allowRgb565(true).build()
 
     fun clearBrowserData() {
         viewModelScope.launch { browser.clearData() }
@@ -123,6 +127,42 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun resetSites() = persistSites(Defaults.sites)
+
+    // ---- testing a site from the editor ----
+    class TestResult(val count: Int, val ms: Long, val titles: List<String>, val error: String?)
+
+    var testing by mutableStateOf(false)
+        private set
+    var testResult by mutableStateOf<TestResult?>(null)
+        private set
+    private var testJob: Job? = null
+
+    fun test(site: Site, word: String) {
+        if (testing) return
+        testing = true
+        testResult = null
+        testJob = viewModelScope.launch {
+            val t0 = android.os.SystemClock.elapsedRealtime()
+            val r = try {
+                withContext(Dispatchers.Default) {
+                    withTimeoutOrNull(timeLimit * 1000L) { engine.searchSite(site, Query(word.trim(), null, null)) }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                null
+            }
+            val ms = android.os.SystemClock.elapsedRealtime() - t0
+            testResult = when {
+                r == null -> TestResult(0, ms, emptyList(), "Timed out")
+                r.hits.isEmpty() -> TestResult(0, ms, emptyList(), r.error ?: "No results found for \"$word\"")
+                else -> TestResult(r.hits.size, ms, r.hits.take(5).map { it.title }, null)
+            }
+            testing = false
+        }
+    }
+
+    fun clearTest() { testJob?.cancel(); testing = false; testResult = null }
 
     // ---- scanning (Quick setup) ----
     var scanning by mutableStateOf(false)

@@ -60,6 +60,7 @@ class Store(context: Context) {
                 titleSel = o.optString("titleSel"),
                 linkSel = o.optString("linkSel"),
                 imgSel = o.optString("imgSel"),
+                type = o.optString("type", "html").ifBlank { "html" },
             )
         }
     }
@@ -69,7 +70,7 @@ class Store(context: Context) {
             .put("id", s.id).put("name", s.name).put("baseUrl", s.baseUrl)
             .put("searchUrl", s.searchUrl).put("enabled", s.enabled).put("adult", s.adult)
             .put("load", s.load).put("rowSel", s.rowSel).put("titleSel", s.titleSel)
-            .put("linkSel", s.linkSel).put("imgSel", s.imgSel)
+            .put("linkSel", s.linkSel).put("imgSel", s.imgSel).put("type", s.type)
     }
 
     fun loadBookmarks(): List<Bookmark> = readArray("bookmarks") { o ->

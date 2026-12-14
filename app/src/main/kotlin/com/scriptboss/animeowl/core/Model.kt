@@ -3,7 +3,7 @@ package com.scriptboss.animeowl.core
 /**
  * A configured anime site. [searchUrl] holds `{q}` (search text), `{q+}` (words+with+plus)
  * or `{q-}` (words-with-dashes). [load] is "auto", "direct" or "browser".
- * The selectors are optional; when [rowSel] is empty the results are detected automatically.
+ * [type] says how the answer is read. The selectors are optional; when [rowSel] is empty the results are detected automatically.
  */
 data class Site(
     val id: String,
@@ -17,6 +17,8 @@ data class Site(
     val titleSel: String = "",
     val linkSel: String = "",
     val imgSel: String = "",
+    /** "html", "json", "rss" or "browser" (a page that needs scripts, always loaded in the in-app browser). */
+    val type: String = "html",
 )
 
 data class Hit(

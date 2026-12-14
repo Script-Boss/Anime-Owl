@@ -1,6 +1,11 @@
 package com.scriptboss.animeowl.core
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.launch
@@ -34,18 +39,23 @@ class SearchEngine(
                 }
             }
         }
-    }
+    }.flowOn(Dispatchers.Default)
 
     private fun passes(h: Hit, q: Query): Boolean =
         Matcher.seasonOk(h.season, q.season) &&
             (q.episode == null || h.episode == null || h.episode == q.episode)
 
-    private fun extract(site: Site, page: Page, name: String): List<Hit> =
-        Extractor.hits(page.html, page.finalUrl, site, name)
+    private fun extract(site: Site, page: Page, name: String): List<Hit> = when (site.type) {
+        "json" -> Feeds.json(page.html, site, name)
+        "rss" -> Feeds.rss(page.html, site, name)
+        else -> Extractor.hits(page.html, page.finalUrl, site, name)
+    }
+
+    private fun modeOf(site: Site): Load = if (site.type == "browser") Load.BROWSER else Load.of(site.load)
 
     /** Loads [url] the way the site is set up, falling back to the in-app browser when allowed. */
     private suspend fun <T> loadWith(site: Site, url: String, expect: String, parse: (Page) -> List<T>): List<T> {
-        var mode = Load.of(site.load)
+        var mode = modeOf(site)
         if (mode == Load.AUTO && site.id in browserSites) mode = Load.BROWSER
         if (mode != Load.BROWSER) {
             try {
@@ -58,7 +68,7 @@ class SearchEngine(
             }
         }
         val r = parse(pages.get(url, Load.BROWSER, expect))
-        if (r.isNotEmpty() && Load.of(site.load) == Load.AUTO) browserSites += site.id
+        if (r.isNotEmpty() && modeOf(site) == Load.AUTO) browserSites += site.id
         return r
     }
 
@@ -91,7 +101,7 @@ class SearchEngine(
         if (found.isNotEmpty() && q.episode != null) {
             val direct = found.filter { it.episode == q.episode }
             val series = found.filter { it.episode == null }.take(2)
-            val expanded = series.flatMap { expand(site, it, q) }
+            val expanded = coroutineScope { series.map { async { expand(site, it, q) } }.awaitAll() }.flatten()
             val eps = (direct + expanded).distinctBy { it.url }
             found = if (eps.isNotEmpty()) eps else series
         }

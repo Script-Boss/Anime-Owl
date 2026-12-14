@@ -40,7 +40,7 @@ class Fetcher(
     private suspend fun request(url: String): Raw {
         val req = try {
             Request.Builder().url(url)
-                .header("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
+                .header("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,application/json;q=0.9,*/*;q=0.8")
                 .header("Accept-Language", "en-US,en;q=0.9")
                 .build()
         } catch (e: IllegalArgumentException) {

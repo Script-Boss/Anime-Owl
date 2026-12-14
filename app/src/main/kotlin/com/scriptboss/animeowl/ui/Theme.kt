@@ -23,8 +23,8 @@ fun AnimeOwlTheme(accent: Color, amoled: Boolean, dark: Boolean, content: @Compo
     val onPrimary = if (accent.luminance() > 0.45f) Color.Black else Color.White
     val scheme = if (dark) {
         val bg = if (amoled) Color.Black else Color(0xFF0F0F16)
-        val card = if (amoled) Color(0xFF111116) else Color(0xFF181822)
-        val card2 = if (amoled) Color(0xFF17171E) else Color(0xFF20202C)
+        val card = if (amoled) Color(0xFF111116) else Color(0xFF1B1B27)
+        val card2 = if (amoled) Color(0xFF17171E) else Color(0xFF242433)
         darkColorScheme(
             primary = accent,
             onPrimary = onPrimary,
@@ -32,18 +32,18 @@ fun AnimeOwlTheme(accent: Color, amoled: Boolean, dark: Boolean, content: @Compo
             onPrimaryContainer = Color.White,
             secondary = accent,
             background = bg,
-            onBackground = Color(0xFFECECF3),
+            onBackground = Color(0xFFF3F3FA),
             surface = bg,
-            onSurface = Color(0xFFECECF3),
+            onSurface = Color(0xFFF3F3FA),
             surfaceVariant = card,
-            onSurfaceVariant = Color(0xFFA6A6BA),
+            onSurfaceVariant = Color(0xFFC2C2D3),
             surfaceContainerLowest = bg,
             surfaceContainerLow = bg,
             surfaceContainer = card,
             surfaceContainerHigh = card2,
             surfaceContainerHighest = card2,
-            outline = Color(0xFF3A3A4C),
-            outlineVariant = Color(0xFF262633),
+            outline = Color(0xFF4A4A60),
+            outlineVariant = Color(0xFF2E2E3E),
             error = Color(0xFFFF6B6B),
         )
     } else {

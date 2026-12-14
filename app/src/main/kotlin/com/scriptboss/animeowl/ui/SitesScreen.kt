@@ -16,7 +16,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -72,26 +71,24 @@ fun SitesScreen(vm: AppViewModel, onMenu: () -> Unit, onEdit: (String) -> Unit) 
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 ) {
                     Row(
-                        Modifier.padding(start = 16.dp, end = 6.dp, top = 10.dp, bottom = 10.dp),
+                        Modifier.padding(start = 16.dp, end = 14.dp, top = 12.dp, bottom = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(s.name, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 if (s.adult) Tag("18+")
+                                if (s.type == "json" || s.type == "rss") Tag(s.type.uppercase())
                                 Tag(
-                                    when (s.load) {
-                                        "browser" -> "In-app browser"
-                                        "direct" -> "Direct"
+                                    when {
+                                        s.type == "browser" || s.load == "browser" -> "In-app browser"
+                                        s.load == "direct" -> "Direct"
                                         else -> "Auto"
                                     }
                                 )
                             }
                         }
                         Switch(checked = s.enabled, onCheckedChange = { vm.toggleSite(s.id) })
-                        IconButton(onClick = { vm.removeSite(s.id) }) {
-                            Icon(Icons.Rounded.Delete, "Remove", tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
                     }
                 }
             }

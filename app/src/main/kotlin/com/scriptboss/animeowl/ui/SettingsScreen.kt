@@ -52,6 +52,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -84,15 +85,16 @@ fun ToggleRow(title: String, sub: String, checked: Boolean, onChange: (Boolean) 
 @Composable
 fun ChoiceRow(options: List<Pair<String, String>>, selected: String, onSelect: (String) -> Unit) {
     val accent = MaterialTheme.colorScheme.primary
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    val lit = lerp(accent, MaterialTheme.colorScheme.onSurface, 0.3f)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         options.forEach { (key, label) ->
             val on = key == selected
             Box(
                 Modifier
-                    .weight(1f)
-                    .height(46.dp)
+                    .weight(label.length.coerceAtLeast(4) + 6f)
+                    .height(44.dp)
                     .clip(RoundedCornerShape(14.dp))
-                    .background(if (on) accent.copy(alpha = 0.18f) else Color.Transparent)
+                    .background(if (on) accent.copy(alpha = 0.22f) else Color.Transparent)
                     .border(
                         BorderStroke(if (on) 2.dp else 1.dp, if (on) accent else MaterialTheme.colorScheme.outline),
                         RoundedCornerShape(14.dp),
@@ -101,8 +103,9 @@ fun ChoiceRow(options: List<Pair<String, String>>, selected: String, onSelect: (
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    label, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, textAlign = TextAlign.Center,
-                    color = if (on) accent else MaterialTheme.colorScheme.onSurface,
+                    label, fontWeight = FontWeight.Bold, fontSize = 13.sp, textAlign = TextAlign.Center,
+                    maxLines = 1, softWrap = false,
+                    color = if (on) lit else MaterialTheme.colorScheme.onSurface,
                 )
             }
         }
