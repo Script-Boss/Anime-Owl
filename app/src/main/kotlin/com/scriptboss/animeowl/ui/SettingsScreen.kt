@@ -81,7 +81,7 @@ fun SettingsScreen(vm: AppViewModel, onBack: () -> Unit, onMenu: () -> Unit) {
                             Text("AMOLED black", fontWeight = FontWeight.SemiBold)
                             Text("Pure black background", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        Switch(checked = vm.amoled, onCheckedChange = vm::setAmoled)
+                        Switch(checked = vm.amoled, onCheckedChange = vm::updateAmoled)
                     }
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text("Accent color", fontWeight = FontWeight.SemiBold)
@@ -94,7 +94,7 @@ fun SettingsScreen(vm: AppViewModel, onBack: () -> Unit, onMenu: () -> Unit) {
                                         .clip(CircleShape)
                                         .background(c)
                                         .then(if (picked) Modifier.border(BorderStroke(2.dp, Color.White), CircleShape) else Modifier)
-                                        .clickable { vm.setAccent(i) },
+                                        .clickable { vm.updateAccent(i) },
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     if (picked) Icon(Icons.Rounded.Check, null, Modifier.size(18.dp), tint = Color.White)

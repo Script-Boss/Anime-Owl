@@ -62,8 +62,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var accent by mutableIntStateOf(store.accent)
         private set
 
-    fun setAmoled(v: Boolean) { amoled = v; store.amoled = v }
-    fun setAccent(i: Int) { accent = i; store.accent = i }
+    fun updateAmoled(v: Boolean) { amoled = v; store.amoled = v }
+    fun updateAccent(i: Int) { accent = i; store.accent = i }
 
     // ---- sites ----
     var sites by mutableStateOf(store.loadSites())
