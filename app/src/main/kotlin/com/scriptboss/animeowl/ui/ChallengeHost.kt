@@ -81,7 +81,7 @@ private fun ChallengeDialog(req: ChallengeRequest, userAgent: String) {
 
     Dialog(
         onDismissRequest = { req.result.complete(null) },
-        properties = DialogProperties(usesPlatformDefaultWidth = false, decorFitsSystemWindows = false),
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(Modifier.fillMaxSize()) {
